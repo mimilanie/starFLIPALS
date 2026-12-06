@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#17233b">
+<title>Before the Market Opens | Interactive Flipbook</title>
+<style>
+:root{color-scheme:dark;--ink:#17233b;--gold:#d7b65b;--paper:#f8f5ed;--ui:rgba(12,19,33,.88)}
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101827;font-family:Arial,Helvetica,sans-serif}
+body{color:#fff}
+#app{position:fixed;inset:0;display:flex;flex-direction:column;background:radial-gradient(ellipse at center,#34425a 0%,#182438 62%,#0b1220 100%);padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+#topbar{height:48px;flex:0 0 48px;display:flex;align-items:center;justify-content:space-between;padding:0 16px;background:var(--ui);z-index:5;gap:12px}
+.brand{font-size:13px;font-weight:700;letter-spacing:.04em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top-actions{display:flex;gap:8px}
+button{font:inherit;color:#fff;background:#263650;border:1px solid #60708a;border-radius:7px;padding:8px 11px;cursor:pointer}
+button:hover{background:#3a4d6c}
+button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+#stage{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:8px 12px 6px;overflow:hidden;perspective:1800px}
+#book{display:flex;align-items:stretch;justify-content:center;position:relative;max-width:100%;max-height:100%;filter:drop-shadow(0 18px 24px rgba(0,0,0,.42));transition:transform .25s ease}
+.page{height:100%;width:auto;max-width:50%;object-fit:contain;background:var(--paper);display:block;user-select:none;-webkit-user-drag:none}
+#book.single .page{max-width:100%}
+#book.spread{gap:0}
+#book.spread .page:first-child{border-right:1px solid rgba(50,40,25,.22);box-shadow:inset -12px 0 18px -18px #000}
+#book.spread .page:last-child{border-left:1px solid rgba(50,40,25,.18);box-shadow:inset 12px 0 18px -18px #000}
+#book.single .page{box-shadow:0 0 0 1px rgba(255,255,255,.15)}
+#book.turn-next{animation:turnNext .42s ease}
+#book.turn-prev{animation:turnPrev .42s ease}
+@keyframes turnNext{0%{transform:rotateY(0) scale(1)}45%{transform:rotateY(-7deg) scale(.985)}100%{transform:rotateY(0) scale(1)}}
+@keyframes turnPrev{0%{transform:rotateY(0) scale(1)}45%{transform:rotateY(7deg) scale(.985)}100%{transform:rotateY(0) scale(1)}}
+#bottombar{flex:0 0 auto;min-height:58px;display:flex;align-items:center;justify-content:center;gap:9px;padding:7px 12px calc(7px + env(safe-area-inset-bottom));background:var(--ui);z-index:5;flex-wrap:wrap}
+#counter{min-width:112px;text-align:center;font-size:13px;color:#e9edf5}
+#progress{position:absolute;bottom:0;left:0;height:3px;background:var(--gold);width:0;transition:width .2s}
+#stagewrap{position:relative;flex:1;min-height:0;display:flex;flex-direction:column}
+#hint{font-size:11px;color:#c7d0df;opacity:.8;text-align:center;padding:0 8px 4px}
+.iconbtn{min-width:38px}
+#pageInput{width:54px;background:#101a2b;color:#fff;border:1px solid #60708a;border-radius:6px;padding:7px;text-align:center}
+#toast{position:fixed;top:58px;left:50%;transform:translateX(-50%);background:#080e19;color:#fff;padding:8px 12px;border-radius:8px;font-size:12px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:10}
+#toast.show{opacity:1}
+@media (orientation:portrait),(max-aspect-ratio:1/1){
+ #topbar{height:42px;flex-basis:42px;padding:0 10px}
+ #stage{padding:5px 5px}
+ #book.single{height:100%;width:auto;max-width:100%}
+ #book.single .page{height:100%;width:auto;max-width:100%;max-height:100%}
+ #bottombar{gap:5px}
+ #bottombar button{padding:8px 9px}
+}
+@media (orientation:landscape) and (min-aspect-ratio:1.05/1){
+ #book.spread{height:100%;width:auto;max-width:100%;max-height:100%}
+ #book.spread .page{height:100%;width:auto;max-width:50%;max-height:100%;object-fit:contain}
+ #book.single{height:100%;width:auto;max-width:100%}
+ #book.single .page{height:100%;width:auto;max-width:100%;max-height:100%}
+ #hint{display:none}
+}
+@media (max-height:500px){
+ #topbar{height:34px;flex-basis:34px}
+ #bottombar{min-height:42px;padding:4px 8px}
+ #bottombar button{padding:5px 8px}
+ .brand{font-size:11px}
+}
+:fullscreen #app{padding:0}
+:fullscreen #topbar{background:rgba(8,14,25,.72)}
+:fullscreen #bottombar{background:rgba(8,14,25,.78)}
+</style>
+</head>
+<body>
+<div id="app">
+ <header id="topbar">
+  <div class="brand">BEFORE THE MARKET OPENS · MELANIO R. FLORINO JR.</div>
+  <div class="top-actions">
+   <button id="fitBtn" title="Fit book to screen">Fit</button>
+   <button id="fullBtn" title="Enter or exit fullscreen">⛶ Fullscreen</button>
+  </div>
+ </header>
+ <div id="stagewrap">
+  <main id="stage" aria-label="Digital flipbook reading area">
+   <div id="book" class="single" aria-live="polite"></div>
+  </main>
+  <div id="hint">Swipe or use the arrows to turn pages</div>
+  <div id="progress"></div>
+ </div>
+ <footer id="bottombar">
+  <button class="iconbtn" id="firstBtn" title="First page">|◀</button>
+  <button class="iconbtn" id="prevBtn" title="Previous page or spread">◀</button>
+  <span id="counter">Page 1 of 12</span>
+  <label for="pageInput" style="font-size:12px">Go to</label>
+  <input id="pageInput" type="number" min="1" max="12" value="1" aria-label="Page number">
+  <button id="goBtn">Go</button>
+  <button class="iconbtn" id="nextBtn" title="Next page or spread">▶</button>
+  <button class="iconbtn" id="lastBtn" title="Last page">▶|</button>
+ </footer>
+</div>
+<div id="toast"></div>
+<script>
+(() => {
+ const TOTAL=12, book=document.getElementById('book'), counter=document.getElementById('counter');
+ const input=document.getElementById('pageInput'), progress=document.getElementById('progress');
+ const toastEl=document.getElementById('toast');
+ let currentPage=1, mode='portrait', touchX=null, touchY=null, resizeTimer=null;
+ const imgSrc=n=>'pages/page-'+String(n).padStart(3,'0')+'.jpg';
+ const isLandscape=()=>window.matchMedia('(orientation: landscape) and (min-aspect-ratio: 1.05/1)').matches;
+ function notify(s){toastEl.textContent=s;toastEl.classList.add('show');setTimeout(()=>toastEl.classList.remove('show'),1500)}
+ function animate(dir){book.classList.remove('turn-next','turn-prev');void book.offsetWidth;book.classList.add(dir==='next'?'turn-next':'turn-prev')}
+ function pageNode(n){const im=document.createElement('img');im.className='page';im.src=imgSrc(n);im.alt='Page '+n+' of Before the Market Opens';im.draggable=false;return im}
+ function render(dir){
+   const landscape=isLandscape();
+   mode=landscape?'landscape':'portrait';
+   book.innerHTML='';
+   if(!landscape){
+     book.className='single';
+     book.appendChild(pageNode(currentPage));
+     counter.textContent='Page '+currentPage+' of '+TOTAL;
+   } else if(currentPage===1 || currentPage===TOTAL){
+     book.className='single';
+     book.appendChild(pageNode(currentPage));
+     counter.textContent=(currentPage===1?'Front cover':'Back cover')+' · '+currentPage+' of '+TOTAL;
+   } else {
+     const left=2+2*Math.floor((currentPage-2)/2), right=left+1;
+     currentPage=left;
+     book.className='spread';
+     book.appendChild(pageNode(left));book.appendChild(pageNode(right));
+     counter.textContent='Pages '+left+'–'+right+' of '+TOTAL;
+   }
+   input.value=currentPage;progress.style.width=(currentPage/TOTAL*100)+'%';
+   document.getElementById('prevBtn').disabled=currentPage===1;
+   document.getElementById('firstBtn').disabled=currentPage===1;
+   document.getElementById('nextBtn').disabled=currentPage===TOTAL;
+   document.getElementById('lastBtn').disabled=currentPage===TOTAL;
+   if(dir) animate(dir);
+ }
+ function next(){
+   if(isLandscape()){
+     if(currentPage===1) currentPage=2;
+     else if(currentPage===TOTAL) return;
+     else {const left=2+2*Math.floor((currentPage-2)/2);currentPage=(left+2>=12)?12:left+2;}
+   } else currentPage=Math.min(TOTAL,currentPage+1);
+   render('next');
+ }
+ function prev(){
+   if(isLandscape()){
+     if(currentPage===TOTAL) currentPage=10;
+     else if(currentPage===1)return;
+     else {const left=2+2*Math.floor((currentPage-2)/2);currentPage=left===2?1:left-2;}
+   } else currentPage=Math.max(1,currentPage-1);
+   render('prev');
+ }
+ function go(n){n=Math.max(1,Math.min(TOTAL,Number(n)||1));currentPage=n;render()}
+ document.getElementById('nextBtn').addEventListener('click',next);
+ document.getElementById('prevBtn').addEventListener('click',prev);
+ document.getElementById('firstBtn').addEventListener('click',()=>go(1));
+ document.getElementById('lastBtn').addEventListener('click',()=>go(TOTAL));
+ document.getElementById('goBtn').addEventListener('click',()=>go(input.value));
+ input.addEventListener('keydown',e=>{if(e.key==='Enter')go(input.value)});
+ document.getElementById('fullBtn').addEventListener('click',async()=>{
+   try{if(!document.fullscreenElement) await document.documentElement.requestFullscreen(); else await document.exitFullscreen();}
+   catch(e){notify('Fullscreen is unavailable in this browser.')}
+ });
+ document.getElementById('fitBtn').addEventListener('click',()=>{render();notify('Book fitted to screen')});
+ document.addEventListener('fullscreenchange',()=>setTimeout(()=>render(),100));
+ document.addEventListener('keydown',e=>{
+   if(['INPUT','TEXTAREA'].includes(document.activeElement.tagName))return;
+   if(e.key==='ArrowRight'||e.key==='PageDown'){e.preventDefault();next()}
+   if(e.key==='ArrowLeft'||e.key==='PageUp'){e.preventDefault();prev()}
+   if(e.key==='Home')go(1);if(e.key==='End')go(12);
+   if(e.key.toLowerCase()==='f')document.getElementById('fullBtn').click();
+ });
+ const stage=document.getElementById('stage');
+ stage.addEventListener('touchstart',e=>{touchX=e.changedTouches[0].clientX;touchY=e.changedTouches[0].clientY},{passive:true});
+ stage.addEventListener('touchend',e=>{
+   if(touchX===null)return;
+   const dx=e.changedTouches[0].clientX-touchX,dy=e.changedTouches[0].clientY-touchY;
+   if(Math.abs(dx)>45&&Math.abs(dx)>Math.abs(dy)*1.2){dx<0?next():prev()}
+   touchX=null;touchY=null;
+ },{passive:true});
+ let startX=null;
+ stage.addEventListener('mousedown',e=>{startX=e.clientX});
+ stage.addEventListener('mouseup',e=>{if(startX===null)return;const dx=e.clientX-startX;if(Math.abs(dx)>90)dx<0?next():prev();startX=null});
+ window.addEventListener('resize',()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(()=>render(),120)});
+ window.addEventListener('orientationchange',()=>setTimeout(()=>render(),250));
+ render();
+})();
+</script>
+</body>
+</html>
